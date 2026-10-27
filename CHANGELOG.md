@@ -2,6 +2,14 @@
 
 Barcha muhim o'zgarishlar shu faylda [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) formatida yoziladi.
 
+## [1.2.0] - 2026-10-27
+
+### Added
+- Yangi alifbo (O'RQ-1184, 2027-yil 22-apreldan kuchga kiradi): `Ö`, `Ğ`, `Ş`, `Ç`.
+  - `Transliterator.ToLatinNew` — kirill → yangi lotin.
+  - `Transliterator.LatinToNew` — eski lotin → yangi lotin; tutuq va boshqa apostroflar o'zgarishsiz qoladi.
+  - `Transliterator.ToCyrillicFromNew` — yangi lotin → kirill, istisno lug'ati va qo'shimchalar bilan.
+
 ## [1.0.1] - 2026-10-20
 
 ### Added

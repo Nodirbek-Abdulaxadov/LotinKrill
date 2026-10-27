@@ -2,24 +2,29 @@ namespace LotinKrill
 {
     internal static class LatinToCyrillic
     {
-        internal static string Convert(string text)
+        /// <param name="text">Lotin (yoki aralash) matn.</param>
+        /// <param name="newAlphabet">
+        /// Yangi alifbo (O'RQ-1184): ö, ğ, ş, ç harflari, sh esa s va h (Ishoq → Исҳоқ).
+        /// Eski yozuvdagi o', g', ch ham tushuniladi.
+        /// </param>
+        internal static string Convert(string text, bool newAlphabet)
         {
             var sb = new StringBuilder(text.Length);
             var i = 0;
             while (i < text.Length)
             {
-                if (!Chars.IsLatinLetter(text[i]))
+                if (!IsLetter(text[i], newAlphabet))
                 {
                     sb.Append(text[i]);
                     i++;
                     continue;
                 }
-                var end = ScanWord(text, i);
+                var end = ScanWord(text, i, newAlphabet);
                 // Raqamga yopishgan lotin harflari — kod (01A123BC, v1, 12A): o'zgarishsiz
                 if ((i > 0 && char.IsDigit(text[i - 1])) || (end < text.Length && char.IsDigit(text[end])))
                     sb.Append(text, i, end - i);
                 else
-                    AppendWord(sb, text.Substring(i, end - i));
+                    AppendWord(sb, text.Substring(i, end - i), newAlphabet);
                 i = end;
             }
             return sb.ToString();
@@ -30,19 +35,19 @@ namespace LotinKrill
         /// So'z oxiridagi apostrof faqat g' (tog', bog') uchun so'zga qo'shiladi —
         /// boshqa holatda u qo'shtirnoq hisoblanadi (‘Mirzo’).
         /// </summary>
-        private static int ScanWord(string text, int start)
+        internal static int ScanWord(string text, int start, bool newAlphabet)
         {
             var j = start + 1;
             while (j < text.Length)
             {
                 var c = text[j];
-                if (Chars.IsLatinLetter(c))
+                if (IsLetter(c, newAlphabet))
                 {
                     j++;
                     continue;
                 }
-                var previousIsLetter = Chars.IsLatinLetter(text[j - 1]);
-                var nextIsLetter = Chars.IsLatinLetterAt(text, j + 1);
+                var previousIsLetter = IsLetter(text[j - 1], newAlphabet);
+                var nextIsLetter = IsLetterAt(text, j + 1, newAlphabet);
                 if (Chars.IsApostrophe(c) && previousIsLetter &&
                     (nextIsLetter || Chars.ToLowerAscii(text[j - 1]) == 'g'))
                 {
@@ -59,19 +64,19 @@ namespace LotinKrill
             return j;
         }
 
-        private static void AppendWord(StringBuilder sb, string word)
+        private static void AppendWord(StringBuilder sb, string word, bool newAlphabet)
         {
             var allCaps = IsAllCaps(word);
             // Defisli istisnolar butun so'z bo'yicha: vitse-prezident, gastrol-konsert
-            if (word.IndexOf('-') >= 0 && TryAppendException(sb, word, allCaps)) return;
+            if (word.IndexOf('-') >= 0 && TryAppendException(sb, word, allCaps, newAlphabet)) return;
 
             var segmentStart = 0;
             for (var i = 0; i <= word.Length; i++)
             {
                 if (i < word.Length && word[i] != '-') continue;
                 var segment = word.Substring(segmentStart, i - segmentStart);
-                if (!TryAppendException(sb, segment, allCaps))
-                    AppendByRules(sb, segment, 0, allCaps);
+                if (!TryAppendException(sb, segment, allCaps, newAlphabet))
+                    AppendByRules(sb, segment, 0, allCaps, newAlphabet);
                 if (i < word.Length) sb.Append('-');
                 segmentStart = i + 1;
             }
@@ -82,35 +87,36 @@ namespace LotinKrill
             var letters = 0;
             foreach (var c in word)
             {
-                if (!Chars.IsLatinLetter(c)) continue;
-                if (c is >= 'a' and <= 'z') return false;
+                if (!Chars.IsLatinLetter(c) && !Chars.IsNewLetter(c)) continue;
+                if (char.IsLower(c)) return false;
                 letters++;
             }
             return letters > 1;
         }
 
         /// <summary>Eng uzun istisno o'zagi + o'zbekcha qo'shimchalar zanjiri.</summary>
-        private static bool TryAppendException(StringBuilder sb, string word, bool allCaps)
+        private static bool TryAppendException(StringBuilder sb, string word, bool allCaps, bool newAlphabet)
         {
-            var key = NormalizeKey(word);
-            for (var length = Math.Min(key.Length, ExceptionWords.MaxKeyLength); length >= 2; length--)
-            {
-                if (!ExceptionWords.LatinToCyrillic.TryGetValue(key.Substring(0, length), out var value)) continue;
-                if (!Suffixes.IsChain(key, length)) continue;
+            int[]? keyStart = null;
+            var key = newAlphabet ? NormalizeNewKey(word, out keyStart) : NormalizeKey(word);
+            var value = ExceptionWords.FindStem(key, out var length);
+            if (value is null) return false;
+            // Qo'shimchalar so'zning qayeridan boshlanadi (yangi alifboda ş kalitda "sh" bo'ladi).
+            // Hech bir qo'shimcha h yoki apostrofdan boshlanmaydi, shuning uchun o'zak ş/ö ni bo'lmaydi.
+            var rest = keyStart is null ? length : Array.IndexOf(keyStart, length);
+            if (rest < 0) return false;
 
-                // ь qo'shimcha oldidan tushadi: rol → роль, roli → роли, oktabrdan → октябрдан
-                if (length < key.Length && value[value.Length - 1] == 'ь')
-                    value = value.Substring(0, value.Length - 1);
-                sb.Append(allCaps ? value.ToUpperInvariant()
-                    : char.IsUpper(word[0]) ? Chars.Capitalize(value)
-                    : value);
-                AppendByRules(sb, word, length, allCaps);
-                return true;
-            }
-            return false;
+            // ь qo'shimcha oldidan tushadi: rol → роль, roli → роли, oktabrdan → октябрдан
+            if (length < key.Length && value[value.Length - 1] == 'ь')
+                value = value.Substring(0, value.Length - 1);
+            sb.Append(allCaps ? value.ToUpperInvariant()
+                : char.IsUpper(word[0]) ? Chars.Capitalize(value)
+                : value);
+            AppendByRules(sb, word, rest, allCaps, newAlphabet);
+            return true;
         }
 
-        private static string NormalizeKey(string word)
+        internal static string NormalizeKey(string word)
         {
             var chars = new char[word.Length];
             for (var i = 0; i < word.Length; i++)
@@ -118,7 +124,40 @@ namespace LotinKrill
             return new string(chars);
         }
 
-        private static void AppendByRules(StringBuilder sb, string s, int start, bool allCaps)
+        /// <summary>
+        /// Yangi alifbodagi so'z kaliti eski yozuvda (ş → sh, ç → ch, ö → o', ğ → g', s+h → s'h),
+        /// shuning uchun lug'at va qo'shimchalar ikkala alifboda bir xil ishlaydi.
+        /// <paramref name="keyStart"/>[i] — so'zning i-belgisi kalitda qayerdan boshlanishi.
+        /// </summary>
+        private static string NormalizeNewKey(string word, out int[] keyStart)
+        {
+            var key = new StringBuilder(word.Length + 4);
+            keyStart = new int[word.Length + 1];
+            for (var i = 0; i < word.Length; i++)
+            {
+                keyStart[i] = key.Length;
+                var c = word[i];
+                if (Chars.IsApostrophe(c))
+                {
+                    key.Append('\'');
+                    continue;
+                }
+                switch (char.ToLowerInvariant(c))
+                {
+                    case 'ş': key.Append("sh"); break;
+                    case 'ç': key.Append("ch"); break;
+                    case 'ö': key.Append("o'"); break;
+                    case 'ğ': key.Append("g'"); break;
+                    case 's' when i + 1 < word.Length && Chars.ToLowerAscii(word[i + 1]) == 'h':
+                        key.Append("s'"); break;
+                    default: key.Append(Chars.ToLowerAscii(c)); break;
+                }
+            }
+            keyStart[word.Length] = key.Length;
+            return key.ToString();
+        }
+
+        private static void AppendByRules(StringBuilder sb, string s, int start, bool allCaps, bool newAlphabet)
         {
             var i = start;
             while (i < s.Length)
@@ -126,34 +165,35 @@ namespace LotinKrill
                 var c = s[i];
                 if (Chars.IsApostrophe(c))
                 {
-                    AppendApostrophe(sb, s, i, allCaps);
+                    AppendApostrophe(sb, s, i, allCaps, newAlphabet);
                     i++;
                     continue;
                 }
-                if (!Chars.IsLatinLetter(c))
+                if (!IsLetter(c, newAlphabet))
                 {
                     sb.Append(c);
                     i++;
                     continue;
                 }
 
-                var lower = Chars.ToLowerAscii(c);
+                var lower = char.ToLowerInvariant(c);
                 var next = i + 1 < s.Length ? Chars.ToLowerAscii(s[i + 1]) : '\0';
                 var nextIsApostrophe = i + 1 < s.Length && Chars.IsApostrophe(s[i + 1]);
                 char cyrillic;
                 var consumed = 1;
                 switch (lower)
                 {
-                    case 'o' when nextIsApostrophe && Chars.IsLatinLetterAt(s, i + 2):
+                    case 'o' when nextIsApostrophe && IsLetterAt(s, i + 2, newAlphabet):
                         cyrillic = 'ў'; consumed = 2; break;
                     case 'g' when nextIsApostrophe:
                         cyrillic = 'ғ'; consumed = 2; break;
-                    case 's' when next == 'h':
+                    // Yangi alifboda sh — s va h: Ishoq → Исҳоқ
+                    case 's' when next == 'h' && !newAlphabet:
                         cyrillic = 'ш'; consumed = 2; break;
                     case 'c' when next == 'h':
                         cyrillic = 'ч'; consumed = 2; break;
                     // yo' → йў (Yo'ldosh), yo → ё
-                    case 'y' when next == 'o' && !IsOApostrophe(s, i + 1):
+                    case 'y' when next == 'o' && !IsOApostrophe(s, i + 1, newAlphabet):
                         cyrillic = 'ё'; consumed = 2; break;
                     case 'y' when next == 'u':
                         cyrillic = 'ю'; consumed = 2; break;
@@ -181,23 +221,23 @@ namespace LotinKrill
         }
 
         /// <summary>o'/g' ga tegishli bo'lmagan apostrof.</summary>
-        private static void AppendApostrophe(StringBuilder sb, string s, int i, bool allCaps)
+        private static void AppendApostrophe(StringBuilder sb, string s, int i, bool allCaps, bool newAlphabet)
         {
-            var previousIsLetter = i > 0 && Chars.IsLatinLetter(s[i - 1]);
-            if (!previousIsLetter || !Chars.IsLatinLetterAt(s, i + 1))
+            var previousIsLetter = i > 0 && IsLetter(s[i - 1], newAlphabet);
+            if (!previousIsLetter || !IsLetterAt(s, i + 1, newAlphabet))
             {
                 sb.Append(s[i]);
                 return;
             }
             // s'h — s va h ni ajratuvchi belgi: Is'hoq → Исҳоқ
             if (Chars.ToLowerAscii(s[i - 1]) == 's' && Chars.ToLowerAscii(s[i + 1]) == 'h') return;
-            // tutuq belgisi: ma'lumot → маълумот
+            // tutuq belgisi: ma'lumot → маълумот, möʼjiza → мўъжиза
             sb.Append(allCaps ? 'Ъ' : 'ъ');
         }
 
-        private static bool IsOApostrophe(string s, int i) =>
+        private static bool IsOApostrophe(string s, int i, bool newAlphabet) =>
             Chars.ToLowerAscii(s[i]) == 'o' && i + 1 < s.Length && Chars.IsApostrophe(s[i + 1]) &&
-            Chars.IsLatinLetterAt(s, i + 2);
+            IsLetterAt(s, i + 2, newAlphabet);
 
         private static bool FollowsVowel(string s, int i)
         {
@@ -207,12 +247,20 @@ namespace LotinKrill
             return Chars.IsApostrophe(previous) && i >= 2 && Chars.ToLowerAscii(s[i - 2]) == 'o';
         }
 
+        private static bool IsLetter(char c, bool newAlphabet) =>
+            Chars.IsLatinLetter(c) || (newAlphabet && Chars.IsNewLetter(c));
+
+        private static bool IsLetterAt(string s, int index, bool newAlphabet) =>
+            index < s.Length && IsLetter(s[index], newAlphabet);
+
         private static char MapLetter(char lower) => lower switch
         {
             'a' => 'а', 'b' => 'б', 'd' => 'д', 'f' => 'ф', 'g' => 'г', 'h' => 'ҳ',
             'i' => 'и', 'j' => 'ж', 'k' => 'к', 'l' => 'л', 'm' => 'м', 'n' => 'н',
             'o' => 'о', 'p' => 'п', 'q' => 'қ', 'r' => 'р', 's' => 'с', 't' => 'т',
             'u' => 'у', 'v' => 'в', 'x' => 'х', 'y' => 'й', 'z' => 'з',
+            // yangi alifbo
+            'ö' => 'ў', 'ğ' => 'ғ', 'ş' => 'ш', 'ç' => 'ч',
             _ => '\0',
         };
     }

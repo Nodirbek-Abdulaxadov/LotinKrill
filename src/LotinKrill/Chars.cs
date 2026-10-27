@@ -14,9 +14,15 @@ namespace LotinKrill
 
         internal static bool IsLatinLetterAt(string s, int index) => index < s.Length && IsLatinLetter(s[index]);
 
+        /// <summary>
+        /// Yangi alifbo harflari (O'RQ-1184): Ö ö, Ğ ğ, Ş ş (cedilla), Ç ç.
+        /// </summary>
+        internal static bool IsNewLetter(char c) => c is
+            'Ö' or 'ö' or 'Ğ' or 'ğ' or 'Ş' or 'ş' or 'Ç' or 'ç';
+
         internal static char ToLowerAscii(char c) => c is >= 'A' and <= 'Z' ? (char)(c + 32) : c;
 
-        internal static bool IsLatinVowel(char c) => ToLowerAscii(c) is 'a' or 'e' or 'i' or 'o' or 'u';
+        internal static bool IsLatinVowel(char c) => char.ToLowerInvariant(c) is 'a' or 'e' or 'i' or 'o' or 'u' or 'ö';
 
         /// <summary>Kirill harfi (rus + o'zbek: ў, қ, ғ, ҳ).</summary>
         internal static bool IsCyrillicLetter(char c) => c is >= '\u0400' and <= '\u04FF';

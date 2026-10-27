@@ -1,6 +1,6 @@
 # LotinKrill
 
-O'zbek tili uchun lotin ↔ kirill transliteratori. Tashqi bog'liqliklarsiz.
+O'zbek tili uchun lotin ↔ kirill transliteratori, yangi alifbo (`Ö`, `Ğ`, `Ş`, `Ç`) bilan. Tashqi bog'liqliklarsiz.
 
 Qo'llab-quvvatlanadi: .NET 6, 7, 8, 9, 10 va .NET Standard 2.0 (.NET Framework 4.6.1+).
 
@@ -43,6 +43,22 @@ Transliterator.ToLatin("Ўзбекистон Республикаси");      //
 - `е` → `ye` so'z boshida, unlidan va `ъ`/`ь` dan keyin (`Европа` → `Yevropa`, `съезд` → `syezd`).
 - `ў`/`ғ` → `oʻ`/`gʻ` (U+02BB), `ъ` → `ʼ` (U+02BC), `ь` tushadi.
 - `Сентябрь`/`Октябрь` → `Sentabr`/`Oktabr`.
+
+## Yangi alifbo (O'RQ-1184)
+
+2026-yil 21-oktabrda imzolangan, 2027-yil 22-apreldan kuchga kiradigan qonun bo'yicha `O'`, `G'`, `Sh`, `Ch` o'rniga `Ö`, `Ğ`, `Ş`, `Ç` harflari kiritildi, `Ng` alifbodan chiqarildi (so'zlarda o'zgarmaydi: `tong`). Eski yozuvdagi hujjatlar kuchida qoladi, shuning uchun `ToLatin`/`ToCyrillic` eski yozuv bilan ishlashda davom etadi.
+
+```csharp
+Transliterator.ToLatinNew("Ўзбекистон, Тошкент шаҳри");        // Özbekiston, Toşkent şahri
+Transliterator.LatinToNew("O‘zbekiston, Toshkent shahri");      // Özbekiston, Toşkent şahri
+Transliterator.ToCyrillicFromNew("Özbekiston, Toşkent şahri");  // Ўзбекистон, Тошкент шаҳри
+```
+
+- Harflar qonun matnidagi belgilar bilan: `Ö ö` (U+00D6/U+00F6), `Ğ ğ` (U+011E/U+011F), `Ş ş` (U+015E/U+015F, cedilla), `Ç ç` (U+00C7/U+00E7), tutuq — `ʼ` (U+02BC).
+- **`ToLatinNew`** — kirill → yangi lotin. `ц`/`е`/`ъ`/`ь` qoidalari `ToLatin` bilan bir xil (`мўъжиза` → `möʼjiza`). Yangi alifboda `sh` faqat s va h bo'la oladi: `Исҳоқ` → `Ishoq`.
+- **`LatinToNew`** — eski lotin → yangi lotin. Faqat `o'`, `g'`, `sh`, `ch` almashadi, tutuq va boshqa apostroflar o'zgarishsiz qoladi: `a'lochi` → `a'loçi`, `Is'hoq` → `Is'hoq`. Lug'atdagi `сҳ` so'zlari `ş` ga aylanmaydi (`mushaf`, `ashob`). Raqamga yopishgan kodlar o'zgarmaydi.
+- **`ToCyrillicFromNew`** — yangi lotin → kirill. Istisno lug'ati va qo'shimchalar yangi alifboda ham ishlaydi (`administratsiyasining`, `vulgarlaştirmoq`). `sh` → `сҳ` (`Ishoq` → `Исҳоқ`). Eski yozuvdagi `o'`, `g'`, `ch` ham tushuniladi, `sh` esa yo'q — eski matn uchun `ToCyrillic` dan foydalaning.
+- Kirish matnida tutuq belgisi bo'lmasa, natijada ham bo'lmaydi: `moʻjiza` → `möjiza`.
 
 ## Cheklovlar
 

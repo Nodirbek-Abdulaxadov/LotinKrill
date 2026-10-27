@@ -2,7 +2,9 @@ namespace LotinKrill
 {
     internal static class CyrillicToLatin
     {
-        internal static string Convert(string text)
+        /// <param name="text">Kirill (yoki aralash) matn.</param>
+        /// <param name="newAlphabet">Yangi alifbo (O'RQ-1184): ў → ö, ғ → ğ, ш → ş, ч → ç.</param>
+        internal static string Convert(string text, bool newAlphabet)
         {
             var sb = new StringBuilder(text.Length + text.Length / 4);
             var i = 0;
@@ -16,19 +18,19 @@ namespace LotinKrill
                 }
                 var end = i + 1;
                 while (end < text.Length && Chars.IsCyrillicLetter(text[end])) end++;
-                AppendWord(sb, text, i, end);
+                AppendWord(sb, text, i, end, newAlphabet);
                 i = end;
             }
             return sb.ToString();
         }
 
-        private static void AppendWord(StringBuilder sb, string text, int start, int end)
+        private static void AppendWord(StringBuilder sb, string text, int start, int end, bool newAlphabet)
         {
             var allCaps = IsAllCaps(text, start, end);
             for (var i = start; i < end; i++)
             {
                 var c = text[i];
-                var latin = MapLetter(text, start, end, i);
+                var latin = MapLetter(text, start, end, i, newAlphabet);
                 if (latin is null)
                 {
                     sb.Append(c); // щ, ы va boshqa o'zbek alifbosida yo'q harflar
@@ -51,7 +53,7 @@ namespace LotinKrill
             return letters > 1;
         }
 
-        private static string? MapLetter(string text, int start, int end, int i)
+        private static string? MapLetter(string text, int start, int end, int i, bool newAlphabet)
         {
             var wordStart = i == start;
             var previous = wordStart ? '\0' : char.ToLowerInvariant(text[i - 1]);
@@ -67,9 +69,10 @@ namespace LotinKrill
                 'ц' => !wordStart && Chars.IsCyrillicVowel(previous) ? "ts" : "s",
                 // ъ + е/ё/ю/я → y-tovush o'zi yetarli: объект → obyekt, съезд → syezd
                 'ъ' => i + 1 < end && char.ToLowerInvariant(text[i + 1]) is 'е' or 'ё' or 'ю' or 'я' ? "" : "ʼ",
-                'ч' => "ch", 'ш' => "sh", 'ь' => "", 'э' => "e", 'ю' => "yu",
+                'ч' => newAlphabet ? "ç" : "ch", 'ш' => newAlphabet ? "ş" : "sh",
+                'ь' => "", 'э' => "e", 'ю' => "yu",
                 'я' => IsSentabrOktabr(text, start, end, i) ? "a" : "ya",
-                'ў' => "oʻ", 'қ' => "q", 'ғ' => "gʻ", 'ҳ' => "h",
+                'ў' => newAlphabet ? "ö" : "oʻ", 'қ' => "q", 'ғ' => newAlphabet ? "ğ" : "gʻ", 'ҳ' => "h",
                 _ => null,
             };
         }

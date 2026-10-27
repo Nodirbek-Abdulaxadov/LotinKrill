@@ -8,9 +8,9 @@
 
   <PropertyGroup>
     <PackageId>LotinKrill</PackageId>
-    <Version>1.0.1</Version>
-    <Description>O'zbek tili uchun lotin ↔ kirill transliteratori: barcha apostrof turlari, katta harfli matn, ц/ь/э/ё istisno lug'atlari.</Description>
-    <PackageTags>uzbek;transliteration;transliterator;cyrillic;latin;o'zbek;lotin;kirill</PackageTags>
+    <Version>1.2.0</Version>
+    <Description>O'zbek tili uchun lotin ↔ kirill transliteratori: yangi alifbo (Ö, Ğ, Ş, Ç), barcha apostrof turlari, katta harfli matn, ц/ь/э/ё istisno lug'atlari.</Description>
+    <PackageTags>uzbek;transliteration;transliterator;cyrillic;latin;o'zbek;lotin;kirill;yangi-alifbo</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageIcon>icon.png</PackageIcon>
   </PropertyGroup>

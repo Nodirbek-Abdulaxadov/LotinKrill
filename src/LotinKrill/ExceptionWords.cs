@@ -1099,6 +1099,19 @@ namespace LotinKrill
 
         internal static readonly int MaxKeyLength = ComputeMaxKeyLength();
 
+        /// <summary>
+        /// <paramref name="key"/> boshidagi eng uzun istisno o'zagi; undan keyingi qism o'zbekcha
+        /// qo'shimchalar zanjiri bo'lishi shart. Topilmasa — <c>null</c>.
+        /// </summary>
+        internal static string? FindStem(string key, out int length)
+        {
+            for (length = Math.Min(key.Length, MaxKeyLength); length >= 2; length--)
+                if (LatinToCyrillic.TryGetValue(key.Substring(0, length), out var value) && Suffixes.IsChain(key, length))
+                    return value;
+            length = 0;
+            return null;
+        }
+
         private static int ComputeMaxKeyLength()
         {
             var max = 0;
