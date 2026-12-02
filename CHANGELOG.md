@@ -2,6 +2,11 @@
 
 Barcha muhim o'zgarishlar shu faylda [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) formatida yoziladi.
 
+## [1.2.1] - 2026-12-02
+
+### Fixed
+- Ruscha familiya va otasining ismi qo'shimchasida (`-ev`, `-eva`, `-evich`, `-evna`, so'z oxirida) unlidan keyingi `e` endi `э` emas, `е` bo'ladi: `Fayzullaev` → `Файзуллаев` (avval `Файзуллаэв`), `Xolto‘raevich` → `Холтўраевич`, `Matveeva` → `Матвеева`, `Kiev` → `Киев`. `ToCyrillic` va `ToCyrillicFromNew` ikkalasida. Boshqa so'zlarda qoida o'zgarmadi: `aeroport` → `аэропорт`, `poeziya` → `поэзия`.
+
 ## [1.2.0] - 2026-10-27
 
 ### Added

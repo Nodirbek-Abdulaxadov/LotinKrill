@@ -201,9 +201,12 @@ namespace LotinKrill
                         cyrillic = 'я'; consumed = 2; break;
                     case 'y' when next == 'e':
                         cyrillic = 'е'; consumed = 2; break;
-                    // e → э so'z boshida va unlidan keyin
+                    // e → э so'z boshida va unlidan keyin, lekin ruscha familiya va
+                    // otasining ismi qo'shimchasida е: Fayzullaev → Файзуллаев
                     case 'e':
-                        cyrillic = i == 0 || FollowsVowel(s, i) ? 'э' : 'е'; break;
+                        cyrillic = i == 0 || (FollowsVowel(s, i) && !IsRussianNameSuffix(s, i + 1))
+                            ? 'э' : 'е';
+                        break;
                     default:
                         cyrillic = MapLetter(lower);
                         if (cyrillic == '\0')
@@ -245,6 +248,18 @@ namespace LotinKrill
             if (Chars.IsLatinVowel(previous)) return true;
             // o' (ў) ham unli
             return Chars.IsApostrophe(previous) && i >= 2 && Chars.ToLowerAscii(s[i - 2]) == 'o';
+        }
+
+        /// <summary>
+        /// e dan keyin so'z oxirigacha -v, -va, -vich, -vna qolgan:
+        /// Fayzullaev, Matveeva, Abdullaevich, Kiev.
+        /// </summary>
+        private static bool IsRussianNameSuffix(string s, int start)
+        {
+            var length = s.Length - start;
+            if (length < 1 || length > 4) return false;
+            var tail = s.Substring(start).ToLowerInvariant();
+            return tail is "v" or "va" or "vich" or "vna";
         }
 
         private static bool IsLetter(char c, bool newAlphabet) =>

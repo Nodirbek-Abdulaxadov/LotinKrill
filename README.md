@@ -30,6 +30,7 @@ Transliterator.ToLatin("Ўзбекистон Республикаси");      //
   - `s'h` → `сҳ` (`Is'hoq` → `Исҳоқ`)
   - so'z chegarasida — qo'shtirnoq, o'zgarishsiz (`‘Mirzo’` → `‘Мирзо’`)
 - `e` → `э` so'z boshida va unlidan keyin, aks holda `е`; `ye`/`yo`/`yu`/`ya` → `е`/`ё`/`ю`/`я`.
+  - Istisno — ruscha familiya va otasining ismi qo'shimchasi: so'z oxiridagi `-ev`, `-eva`, `-evich`, `-evna` da unlidan keyin ham `е` (`Fayzullaev` → `Файзуллаев`, `Abdullaevich` → `Абдуллаевич`, `Matveeva` → `Матвеева`).
 - **Istisno lug'ati** (~1080 o'zlashma so'z): `ц` (`administratsiya` → `администрация`), `ь` (`oktabr` → `октябрь`), `э` (`karate` → `каратэ`), `йо`/`йу`/`йа` (`rayon` → `район`), `сҳ` (`mushaf` → `мусҳаф`).
   - O'zbekcha qo'shimchalar bilan ishlaydi: `administratsiyasining`, `militsiyaga`, `dezinfeksiyalashtirilgan`.
   - Qo'shimcha oldidan `ь` tushadi: `1 oktabrdan` → `1 октябрдан`, `roli` → `роли`.

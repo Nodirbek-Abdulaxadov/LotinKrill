@@ -88,6 +88,29 @@ public class ToCyrillicTests
     public void LetterRules(string latin, string expected) =>
         Assert.Equal(expected, Transliterator.ToCyrillic(latin));
 
+    // Ruscha familiya va otasining ismi qo'shimchasi: unlidan keyin ham е
+    [Theory]
+    [InlineData("Xolto‘raevich", "Холтўраевич")]
+    [InlineData("Fayzullaev Axbar Anvarovich", "Файзуллаев Ахбар Анварович")]
+    [InlineData("Abdullaevich", "Абдуллаевич")]
+    [InlineData("Rixsitillaev", "Рихситиллаев")]
+    [InlineData("Matveeva", "Матвеева")]
+    [InlineData("Kiev", "Киев")]
+    [InlineData("FAYZULLAEV", "ФАЙЗУЛЛАЕВ")]
+    public void RussianNameSuffixes(string latin, string expected) =>
+        Assert.Equal(expected, Transliterator.ToCyrillic(latin));
+
+    // Boshqa holatda unlidan keyingi e — э
+    [Theory]
+    [InlineData("aeroport", "аэропорт")]
+    [InlineData("poeziya", "поэзия")]
+    [InlineData("duel", "дуэль")]                 // lug'atdan
+    [InlineData("Rafael", "Рафаэл")]
+    [InlineData("maestro", "маэстро")]
+    [InlineData("Jo‘rabayevich", "Жўрабаевич")]
+    public void EAfterVowel(string latin, string expected) =>
+        Assert.Equal(expected, Transliterator.ToCyrillic(latin));
+
     [Theory]
     [InlineData("Toshkent shahri", "Тошкент шаҳри")]
     [InlineData("Yangiobod tumani", "Янгиобод тумани")]

@@ -81,6 +81,9 @@ public class NewAlphabetTests
     [InlineData("is'hoq", "исҳоқ")]                // LatinToNew apostrofni saqlaydi
     [InlineData("a'loçi", "аълочи")]
     [InlineData("o'zbek, çoy", "ўзбек, чой")]      // eski o' ham tushuniladi
+    [InlineData("Xoltöraevich", "Холтўраевич")]
+    [InlineData("Fayzullaev", "Файзуллаев")]
+    [InlineData("aeroport", "аэропорт")]
     [InlineData("01A123BC", "01A123BC")]
     public void ToCyrillicFromNew(string latin, string expected) =>
         Assert.Equal(expected, Transliterator.ToCyrillicFromNew(latin));
